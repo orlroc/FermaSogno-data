@@ -1,0 +1,6 @@
+# Il database è distribuito come asset di una GitHub Release, non nel tree git
+/lazio_gtfs.db
+/tools/.cache/
+__pycache__/
+*.pyc
+.DS_Store

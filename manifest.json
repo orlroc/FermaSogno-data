@@ -1,0 +1,9 @@
+{
+  "version": 4,
+  "min_app_version": 1,
+  "asset_name": "lazio_gtfs.db",
+  "size": 42831872,
+  "sha256": "d8b46fe18a94e8e3109dc2dd832f4ec20c2fe0ea2b1443aef78bef29bc81f63f",
+  "url": "https://github.com/orlroc/FermaSogno-data/releases/download/v4/lazio_gtfs.db",
+  "built_at": "2026-12-20T13:02:25Z"
+}
