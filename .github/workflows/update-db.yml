@@ -1,0 +1,86 @@
+name: Aggiorna database GTFS
+
+# Ricostruisce il database dai feed GTFS ufficiali e lo pubblica come asset di
+# una GitHub Release, aggiornando poi manifest.json. Se il database ricostruito
+# è identico a quello già pubblicato (stesso SHA256) non viene fatta alcuna
+# pubblicazione, così la cadenza reale si autoregola sul cambio dei feed.
+
+on:
+  schedule:
+    # Ogni lunedì alle 03:00 UTC (04:00/05:00 ora italiana).
+    - cron: '0 3 * * 1'
+  # Avvio manuale dal tab "Actions" di GitHub.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Evita esecuzioni sovrapposte (es. schedule + avvio manuale).
+concurrency:
+  group: update-db
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Scarica i feed e ricostruisce il database
+        run: python3 tools/build_lazio_db.py --out lazio_gtfs.db
+
+      - name: Confronta con la versione pubblicata
+        id: check
+        run: |
+          set -euo pipefail
+          new_sha=$(sha256sum lazio_gtfs.db | cut -d' ' -f1)
+          cur_sha=$(python3 -c "import json;print(json.load(open('manifest.json',encoding='utf-8'))['sha256'])")
+          cur_ver=$(python3 -c "import json;print(json.load(open('manifest.json',encoding='utf-8'))['version'])")
+          echo "SHA256 attuale: $cur_sha"
+          echo "SHA256 nuovo:   $new_sha"
+          if [ "$new_sha" = "$cur_sha" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Database invariato: nessuna pubblicazione."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Database cambiato: pubblicazione come v$((cur_ver + 1))."
+          fi
+          echo "version=$((cur_ver + 1))" >> "$GITHUB_OUTPUT"
+
+      - name: Genera manifest.json
+        if: steps.check.outputs.changed == 'true'
+        env:
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          python3 tools/publish_db.py \
+            --repo "$REPO" \
+            --version "$VERSION" \
+            --db lazio_gtfs.db
+
+      - name: Crea la Release con il database
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" lazio_gtfs.db \
+            --title "GTFS Lazio v${VERSION}" \
+            --notes "Aggiornamento automatico dei dati GTFS (ATAC/Roma e COTRAL)."
+
+      - name: Committa il nuovo manifest
+        if: steps.check.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          git config user.name "fermasogno-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Dati GTFS v${VERSION}"
+          git push

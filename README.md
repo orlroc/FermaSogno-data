@@ -13,7 +13,22 @@ come **asset di una GitHub Release**, non versionato nel tree git.
 - tools/cotral_comuni.json   mappa nomi comuni (generata)
 - manifest.json              versione, dimensione, hash e URL del database
 
-## Aggiornare il database (esempio: versione 5)
+## Aggiornamento automatico
+
+La workflow [`.github/workflows/update-db.yml`](.github/workflows/update-db.yml)
+gira **ogni lunedì alle 03:00 UTC** ed è avviabile a mano dal tab *Actions*
+(*workflow_dispatch*). Fa tutto in sequenza:
+
+1. scarica i feed GTFS ufficiali e ricostruisce `lazio_gtfs.db`;
+2. confronta lo SHA256 con quello pubblicato: se è **identico**, si ferma
+   (nessuna Release, nessun nuovo manifest);
+3. se è cambiato, incrementa la versione, rigenera `manifest.json`, crea la
+   Release `v<N>` con l'asset e committa il manifest su `main`.
+
+La regola "pubblica solo se cambiato" fa sì che la cadenza reale segua il
+cambio dei feed, non il calendario del job.
+
+## Aggiornare il database a mano (esempio: versione 5)
 
     python3 tools/build_lazio_db.py --out lazio_gtfs.db
     python3 tools/publish_db.py --repo orlroc/FermaSogno-data --version 5 --db lazio_gtfs.db
