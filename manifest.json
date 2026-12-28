@@ -1,9 +1,9 @@
 {
-  "version": 10,
+  "version": 11,
   "min_app_version": 1,
-  "asset_name": "lazio_gtfs.db",
-  "size": 44789760,
-  "sha256": "d3a16c86d2411e505d288108a2c46ff23d4740e7c963fb88b06f67eba09cf523",
-  "url": "https://github.com/orlroc/FermaSogno-data/releases/download/v10/lazio_gtfs.db",
-  "built_at": "2026-12-28T10:53:39Z"
+  "asset_name": "fermasogno_gtfs.db",
+  "size": 102821888,
+  "sha256": "827047b7a78967a675a6777c589e4f35d56a781003c3959ab30e71f65c69b36c",
+  "url": "https://github.com/orlroc/FermaSogno-data/releases/download/v11/fermasogno_gtfs.db",
+  "built_at": "2026-12-28T12:56:47Z"
 }
